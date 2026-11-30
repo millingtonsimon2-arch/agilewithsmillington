@@ -2,23 +2,32 @@
 <title>Multitasking Mayhem | Agile with Smillington</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="game.css"></head><body>
 <header class="site-header"><div class="wrap navbar">
 <a class="brand" href="index.html">AGILE WITH <span>SMILLINGTON</span></a>
-<button class="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
 <nav class="nav-links" id="nav-links" aria-label="Main navigation">
 <a class="" href="index.html">Home</a><a class="" href="experience.html">Experience</a><a class="" href="approach.html">How I Work &amp; Coach</a><a class="" href="blog.html">Blog</a><a class="active" href="arcade.html">Agile Arcade</a><a class="" href="contact.html">Contact</a>
 </nav></div></header>
-<main><section class="page-hero"><div class="wrap"><div class="eyebrow">Agile Arcade · Level 3</div><h1>Multitasking Mayhem</h1><p>Three workstreams. Twelve tasks. Explore what happens when you switch between different types of work</p></div></section>
+<main><section class="page-hero"><div class="wrap"><div class="eyebrow">Agile Arcade · Level 3</div><h1>Multitasking Mayhem</h1><p>Choose your level and explore what happens when you switch between different types of work</p></div></section>
 <div class="wrap game-wrap">
 <section id="intro" class="game-panel">
 <h2>Ready to test your focus?</h2>
-<p>This level brings together three ongoing activities. Each has its own rule and sequence. When you leave an activity, your place is saved — when you return, you pick up where you left off</p>
-<div class="activity-grid">
-<div class="activity-card"><span>01</span><h3>Number patterns</h3><p>Spot a sequence with alternating operations</p></div>
-<div class="activity-card"><span>02</span><h3>Shape patterns</h3><p>Track shape order and fill changes</p></div>
-<div class="activity-card"><span>03</span><h3>Maths patterns</h3><p>Recognise a changing calculation rule</p></div>
+<p>Choose a level before you begin. Each activity keeps its own sequence, so when you switch away and return, you must pick up where you left off</p>
+<div class="level-picker">
+<label for="level-select"><strong>Choose your challenge</strong></label>
+<select id="level-select" class="level-select">
+<option value="1" selected>Level 1 · Getting Started</option>
+<option value="2">Level 2 · Building Confidence</option>
+<option value="3">Level 3 · More to Think About</option>
+<option value="4">Level 4 · Juggling More</option>
+<option value="5">Level 5 · Expert Challenge</option>
+</select>
+<p id="level-description" class="small-note">Two activities · 8 tasks · A gentle introduction to switching and batching</p>
 </div>
-<div class="round-explainer"><p><strong>Round 1 · Switching</strong><br>Number → Shape → Maths, repeated four times</p><p><strong>Round 2 · Batching</strong><br>Complete all four number tasks, then shapes, then maths</p></div>
-<p class="small-note">Both rounds contain 12 tasks — four for each activity. You'll select from four possible answers. Your time and accuracy are recorded only for this session</p>
-<button class="game-button" id="start">Start switching round</button>
+<div class="activity-grid" id="activity-preview">
+<div class="activity-card"><span>01</span><h3>Number patterns</h3><p>Find the rule in a changing sequence</p></div>
+<div class="activity-card"><span>02</span><h3>Shape patterns</h3><p>Spot changes in shape, order and rotation</p></div>
+</div>
+<div class="round-explainer"><p><strong>Round 1 · Switching</strong><br>Move between activities as you complete each task</p><p><strong>Round 2 · Batching</strong><br>Complete four tasks in one activity before moving to the next</p></div>
+<p class="small-note">Each round contains four tasks per activity. Choose from four possible answers. Your time and accuracy are recorded only for this session</p>
+<button class="game-button" id="start">Start Level 1 · Switching round</button>
 </section>
 <section id="game" class="game-panel hidden">
 <div class="game-progress-row"><div class="progress-track"><div id="progress" class="progress-fill"></div></div><div class="game-stats"><span id="counter">Task 1 of 12</span><span id="clock">00:00</span></div></div>
@@ -30,7 +39,7 @@
 </section>
 <section id="round-result" class="game-panel hidden">
 <h2 id="round-heading">Round complete</h2><p id="round-message"></p>
-<div class="result-grid"><div class="result-card"><span>Time</span><strong id="round-time">—</strong></div><div class="result-card"><span>Accuracy</span><strong id="round-accuracy">—</strong></div><div class="result-card"><span>Correct answers</span><strong id="round-correct">—</strong></div><div class="result-card"><span>Tasks</span><strong>12 / 12</strong></div></div>
+<div class="result-grid"><div class="result-card"><span>Time</span><strong id="round-time">—</strong></div><div class="result-card"><span>Accuracy</span><strong id="round-accuracy">—</strong></div><div class="result-card"><span>Correct answers</span><strong id="round-correct">—</strong></div><div class="result-card"><span>Tasks</span><strong id="round-tasks">—</strong></div></div>
 <div class="reflection"><h3>Take a moment to reflect</h3><p>Did you find it harder to pick up an activity after switching away from it?</p><p>Did batching help you settle into a rhythm, or did concentrating on one activity for several tasks feel repetitive?</p><p>Were there particular activities that were harder to return to?</p></div>
 <button id="next-round" class="game-button">Start batching round</button>
 </section>
@@ -48,6 +57,5 @@
 </div></footer>
 <script>
 document.querySelectorAll(".year").forEach(e=>e.textContent=new Date().getFullYear());
-const t=document.querySelector(".menu-toggle"),n=document.querySelector(".nav-links");
-if(t&&n)t.addEventListener("click",()=>{const o=n.classList.toggle("open");t.setAttribute("aria-expanded",o)});
+
 </script><script src="multitasking-mayhem.js"></script></body></html>
