@@ -9,7 +9,7 @@
 <div class="wrap game-wrap">
 <section id="intro" class="game-panel">
 <h2>Ready to test your focus?</h2>
-<p>Choose a level before you begin. Each activity keeps its own sequence, so when you switch away and return, you must pick up where you left off</p>
+<p>Choose a level before you begin. Each game randomly selects the puzzle types available at your chosen level. Your progress in each activity is retained when you switch away and return</p>
 <div class="level-picker">
 <label for="level-select"><strong>Choose your challenge</strong></label>
 <select id="level-select" class="level-select">
@@ -19,14 +19,13 @@
 <option value="4">Level 4 · Juggling More</option>
 <option value="5">Level 5 · Expert Challenge</option>
 </select>
-<p id="level-description" class="small-note">Two activities · 8 tasks · A gentle introduction to switching and batching</p>
+<p id="level-description" class="small-note">Two randomly selected puzzle types · 8 tasks · A fresh selection each game</p>
 </div>
 <div class="activity-grid" id="activity-preview">
-<div class="activity-card"><span>01</span><h3>Number patterns</h3><p>Find the rule in a changing sequence</p></div>
-<div class="activity-card"><span>02</span><h3>Shape patterns</h3><p>Spot changes in shape, order and rotation</p></div>
+<div class="activity-card"><span>01</span><h3>Random puzzle selection</h3><p>Available puzzle types are selected for each new game</p></div>
 </div>
 <div class="round-explainer"><p><strong>Round 1 · Switching</strong><br>Move between activities as you complete each task</p><p><strong>Round 2 · Batching</strong><br>Complete four tasks in one activity before moving to the next</p></div>
-<p class="small-note">Each round contains four tasks per activity. Choose from four possible answers. Your time and accuracy are recorded only for this session</p>
+<p class="small-note">Each round contains four tasks per selected activity. Both rounds use the same puzzle types and rules, arranged differently. Choose from four possible answers. Your time and accuracy are recorded only for this session</p>
 <button class="game-button" id="start">Start Level 1 · Switching round</button>
 </section>
 <section id="game" class="game-panel hidden">
@@ -58,4 +57,4 @@
 <script>
 document.querySelectorAll(".year").forEach(e=>e.textContent=new Date().getFullYear());
 
-</script><script src="multitasking-mayhem.js"></script></body></html>
+</script><script src="multitasking-mayhem.js?v=6"></script></body></html>

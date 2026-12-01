@@ -1,128 +1,51 @@
-const $=id=>document.getElementById(id);
-let round=0,level=1,order=[],task=0,streams={},started=0,timer=null,correct=0,attempts=0,results={},locked=false,total=0,activeKeys=[];
+const $ = id => document.getElementById(id);
+let round=0, level=1, order=[], task=0, streams={}, started=0, timer=null;
+let correct=0, attempts=0, results={}, locked=false, total=0, activeKeys=[], recipes={};
 const definitions={
- numbers:{name:"Number patterns",desc:"Find the rule in a changing sequence"},
- shapes:{name:"Shape patterns",desc:"Spot changes in shape, order and rotation"},
- maths:{name:"Maths patterns",desc:"Follow a changing calculation"},
- colours:{name:"Colour sequences",desc:"Predict the next colour in a visual pattern"},
- confusion:{name:"Colour Confusion",desc:"Choose the colour named by the word, not its ink colour"},
- logic:{name:"Logic & reasoning",desc:"Work out a letter or symbol sequence"}
+ numbers:{name:'Number patterns',desc:'Continue a sequence using one consistent number rule'},
+ shapes:{name:'Shape patterns',desc:'Spot the repeating shape pattern'},
+ maths:{name:'Maths patterns',desc:'Continue a consistent calculation pattern'},
+ colours:{name:'Colour sequences',desc:'Identify which colour comes next'},
+ confusion:{name:'Colour Confusion',desc:'Choose the colour named by the word, ignoring its ink colour'},
+ logic:{name:'Logic & Reasoning',desc:'Find the rule in a simple letter sequence'}
 };
+const allKeys=Object.keys(definitions);
 const levelInfo={
- 1:{keys:["numbers","shapes"],tasks:8,desc:"Two activities · 8 tasks · A gentle introduction to switching and batching"},
- 2:{keys:["numbers","shapes","maths"],tasks:12,desc:"Three activities · 12 tasks · Introduces changing calculation rules"},
- 3:{keys:["numbers","shapes","maths","colours"],tasks:16,desc:"Four activities · 16 tasks · Adds visual colour sequences"},
- 4:{keys:["numbers","shapes","maths","colours","confusion"],tasks:20,desc:"Five activities · 20 tasks · Adds Colour Confusion and sharper attention demands"},
- 5:{keys:["numbers","shapes","maths","colours","confusion","logic"],tasks:24,desc:"Six activities · 24 tasks · The full challenge, including logic and reasoning"}
+ 1:{count:2,tasks:8,desc:'Two randomly selected puzzle types · 8 tasks'},
+ 2:{count:3,tasks:12,desc:'Three randomly selected puzzle types · 12 tasks'},
+ 3:{count:4,tasks:16,desc:'Four randomly selected puzzle types · 16 tasks'},
+ 4:{count:5,tasks:20,desc:'Five randomly selected puzzle types · 20 tasks'},
+ 5:{count:6,tasks:24,desc:'All six puzzle types · 24 tasks'}
 };
-const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
-const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function numericOptions(answer,step=3){let vals=[answer,answer+step,answer-step,answer+step*2];return shuffle([...new Set(vals)].map(String)).slice(0,4)}
-function makeNumeric(){
- const type=pick(["add","subtract","multiply","alternate","growing"]);
- let start=Math.floor(Math.random()*7)+3, vals=[start], a=pick([2,3,4,5,6]),b=pick([2,3,4,5]);
- for(let i=0;i<7;i++){
-  let prev=vals.at(-1),next;
-  if(type==="add")next=prev+a;
-  else if(type==="subtract")next=prev+a;
-  else if(type==="multiply")next=prev*2;
-  else if(type==="alternate")next=i%2===0?prev+a:prev*2;
-  else next=prev+a*(i+1);
-  vals.push(next);
- }
- if(type==="subtract"){vals=[start+7*a];for(let i=0;i<7;i++)vals.push(vals.at(-1)-a)}
- return {values:vals,answer:i=>vals[i+4],display:i=>vals.slice(i,i+4).join("   "),options:i=>numericOptions(vals[i+4],Math.max(2,a))}
-}
-const shapePool=["○","▲","□","◆","●","△","◇","■","⬟","✦"];
-function makeShapes(){
- const pool=shuffle(shapePool).slice(0,4),type=pick(["cycle","alternateFill","growing"]);
- const vals=Array.from({length:8},(_,i)=>type==="cycle"?pool[i%4]:type==="alternateFill"?pool[i%2]+(i%2?"":" "):pool[(i*2+Math.floor(i/2))%4]);
- return {values:vals,answer:i=>vals[i+4],display:i=>vals.slice(i,i+4).join("   "),options:i=>shuffle([vals[i+4],...shuffle(shapePool.filter(x=>x!==vals[i+4])).slice(0,3)])}
-}
-function makeMaths(){
- const type=pick(["doubleAdd","multiplyAdd","addMultiply","squareStep"]),start=pick([2,3,4,5]),vals=[start];
- for(let i=0;i<7;i++){let p=vals.at(-1),n;
-  if(type==="doubleAdd")n=i%2===0?p*2:p+pick([3,4,5]);
-  else if(type==="multiplyAdd")n=i%2===0?p*2:p+5;
-  else if(type==="addMultiply")n=i%2===0?p+3:p*2;
-  else n=p+(i+2);
-  vals.push(n);
- }
- return {values:vals,answer:i=>vals[i+4],display:i=>vals.slice(i,i+4).join("   "),options:i=>numericOptions(vals[i+4],3)}
-}
-function makeColours(){
- const palette=["#e34b4b","#3478d4","#24a36a","#e4ad24","#8c58c8","#e77b28"];
- const names=["Red","Blue","Green","Yellow","Purple","Orange"],chosen=shuffle(palette).slice(0,3),type=pick(["abc","aabb","abcc"]);
- const vals=Array.from({length:8},(_,i)=>type==="abc"?chosen[i%3]:type==="aabb"?chosen[Math.floor(i/2)%2]:chosen[i<2?0:i<5?1:2]);
- const label=c=>names[palette.indexOf(c)];
- return {values:vals,answer:i=>label(vals[i+4]),display:i=>vals.slice(i,i+4).map(c=>`<span class="colour-dot" style="background:${c}" aria-label="${label(c)}"></span>`).join(" "),options:i=>shuffle([vals[i+4],...shuffle(palette.filter(c=>c!==vals[i+4])).slice(0,3)]).map(label)}
-}
-function makeConfusion(){
- const names=["RED","BLUE","GREEN","YELLOW","PURPLE","ORANGE"],ink=["#d43d3d","#2868bd","#208b55","#c99a13","#8051b5","#df7021"];
- const word=pick(names),inkIndex=Math.floor(Math.random()*names.length),inkColour=ink[inkIndex];
- const distractors=shuffle(names.filter(x=>x!==word)).slice(0,3);
- return {special:true,word,inkColour,answer:word,display:()=>`<span style="color:${inkColour};font-size:clamp(30px,7vw,54px)">${word}</span>`,options:()=>shuffle([word,...distractors])}
-}
-function makeLogic(){
- const type=pick(["letters","squares","steps"]),start=Math.floor(Math.random()*3)+1,vals=[];
- for(let i=0;i<8;i++){
-  if(type==="letters"){let code=65+start+i*(i+2);vals.push(String.fromCharCode(65+(code-65)%26))}
-  else if(type==="squares")vals.push((start+i)*(start+i));
-  else vals.push(start+i*3);
- }
- return {values:vals,answer:i=>vals[i+4],display:i=>vals.slice(i,i+4).join("   "),options:i=>typeof vals[i+4]==="string"?shuffle([vals[i+4],...["A","B","C","D","E","F","G","H","I","J"].filter(x=>x!==vals[i+4]).slice(0,3)]):numericOptions(vals[i+4],5)}
-}
-const makers={numbers:makeNumeric,shapes:makeShapes,maths:makeMaths,colours:makeColours,confusion:makeConfusion,logic:makeLogic};
-function buildStreams(){const o={};activeKeys.forEach(k=>o[k]=makers[k]());return o}
-function updatePreview(){
- level=Number($("level-select").value);const info=levelInfo[level];$("level-description").textContent=info.desc;
- $("activity-preview").innerHTML=info.keys.map((k,i)=>`<div class="activity-card"><span>${String(i+1).padStart(2,"0")}</span><h3>${definitions[k].name}</h3><p>${definitions[k].desc}</p></div>`).join("");
- $("start").textContent=`Start Level ${level} · Switching round`;
-}
-function begin(r){
- round=r;task=0;correct=0;attempts=0;locked=false;activeKeys=levelInfo[level].keys;total=levelInfo[level].tasks;streams=buildStreams();
- order=r===0?Array.from({length:4},()=>activeKeys).flat():activeKeys.flatMap(k=>Array(4).fill(k));
- started=Date.now();clearInterval(timer);timer=setInterval(()=>$("clock").textContent=fmt(Math.floor((Date.now()-started)/1000)),250);
- ["intro","round-result","final-result"].forEach(id=>$(id).classList.add("hidden"));$("game").classList.remove("hidden");$("counter").textContent=`Task 1 of ${total}`;$("clock").textContent="00:00";render();
-}
-function render(){
- if(task>=total){finish();return}
- locked=false;const key=order[task],s=streams[key],i=s.index;
- $("counter").textContent=`Task ${task+1} of ${total}`;$("progress").style.width=(task/total*100)+"%";
- $("activity-label").textContent=definitions[key].name;$("round-label").textContent=`Round ${round+1} · ${round===0?"Switching":"Batching"}`;
- $("task-title").textContent=key==="confusion"?"Which colour is the word?":key==="logic"?"Find the next step":"Continue the pattern";
- $("task-instruction").textContent=key==="confusion"?"Ignore the ink colour. Choose the colour named by the word.":key==="colours"?"Which colour comes next?":"Which item comes next?";
- $("pattern").innerHTML=s.special?s.display():s.display(i);
- $("choices").innerHTML="";$("feedback").textContent="";$("feedback").className="game-feedback";
- const options=s.options(s.index);
- options.forEach(value=>{const b=document.createElement("button");b.className="choice";b.type="button";b.textContent=value;b.addEventListener("click",()=>choose(String(value),b));$("choices").appendChild(b)});
-}
-function choose(value,button){
- if(locked)return;locked=true;attempts++;const key=order[task],s=streams[key],i=s.index,expected=String(s.special?s.answer:s.answer(i)),isCorrect=value===expected;
- if(isCorrect)correct++;
- [...$("choices").children].forEach(b=>{b.disabled=true;if(b.textContent===expected)b.classList.add("correct")});
- if(!isCorrect)button.classList.add("wrong");
- $("feedback").textContent=isCorrect?"Correct — nice work":`Not quite — the answer was ${expected}`;
- $("feedback").className="game-feedback "+(isCorrect?"good":"bad");
- if(!s.special)s.index++;else streams[key]=makers[key]();
- setTimeout(()=>{task++;render()},700);
-}
-function finish(){
- clearInterval(timer);const seconds=Math.floor((Date.now()-started)/1000),accuracy=Math.round(correct/attempts*100);
- results[round]={seconds,correct,attempts,accuracy};
- $("game").classList.add("hidden");$("round-result").classList.remove("hidden");
- $("round-heading").textContent=(round===0?"Switching":"Batching")+" round complete";
- $("round-message").textContent="Take a moment to think about how that round felt, as well as your time and accuracy";
- $("round-time").textContent=fmt(seconds);$("round-accuracy").textContent=accuracy+"%";$("round-correct").textContent=`${correct} / ${total}`;$("round-tasks").textContent=`${total} / ${total}`;
- if(round===1){$("round-result").classList.add("hidden");showFinal()}
-}
-function showFinal(){
- $("final-result").classList.remove("hidden");
- $("switch-time").textContent=fmt(results[0].seconds);$("switch-accuracy").textContent=`${results[0].correct} / ${total} correct · ${results[0].accuracy}% accuracy`;
- $("batch-time").textContent=fmt(results[1].seconds);$("batch-accuracy").textContent=`${results[1].correct} / ${total} correct · ${results[1].accuracy}% accuracy`;
-}
-$("level-select").addEventListener("change",updatePreview);
-$("start").addEventListener("click",()=>begin(0));$("next-round").addEventListener("click",()=>begin(1));
-$("play-again").addEventListener("click",()=>{results={};$("final-result").classList.add("hidden");$("intro").classList.remove("hidden");updatePreview()});
-updatePreview();
+function fourOptions(answer,candidates){const a=String(answer),u=[...new Set(candidates.map(String).filter(x=>x!==a))];while(u.length<3){const n=Number(a),v=Number.isFinite(n)?String(n+(u.length+2)*3):`Option ${u.length+1}`;if(v!==a&&!u.includes(v))u.push(v);}return shuffle([a,...u.slice(0,3)]);}
+function numericChoices(answer,step){const n=Number(answer);return fourOptions(n,[n+step,n-step,n+step*2,n-step*2,n+1,n+3]);}
+function chooseRecipes(){const r={};activeKeys.forEach(k=>{
+ if(k==='numbers')r[k]=pick([{type:'add',step:2},{type:'add',step:3},{type:'add',step:4},{type:'add',step:5},{type:'subtract',step:2},{type:'subtract',step:3},{type:'multiply',factor:2},{type:'multiply',factor:3}]);
+ if(k==='shapes')r[k]={type:pick(['AB','ABC','AABB','ABCD'])};
+ if(k==='maths')r[k]={multiplier:pick([2,3,4,5,6])};
+ if(k==='colours')r[k]={type:pick(['AB','ABC','AABB'])};
+ if(k==='logic')r[k]={step:pick([1,2,3])};
+ });return r;}
+function makeNumbers(r){const start=r.type==='subtract'?70+Math.floor(Math.random()*25):r.type==='multiply'?Math.floor(Math.random()*4)+2:Math.floor(Math.random()*8)+2;const v=[start];for(let i=0;i<8;i++){const p=v[v.length-1];v.push(r.type==='add'?p+r.step:r.type==='subtract'?p-r.step:p*r.factor);}return {index:0,display:i=>v.slice(i,i+5).join('   ·   '),answer:i=>v[i+5],options:i=>numericChoices(v[i+5],r.type==='multiply'?Math.max(2,Math.round(v[i+5]/3)):r.step)};}
+const shapePool=['○','▲','□','◆','●','△','◇','■','⬟','✦'];
+function makeShapes(r){const symbols=shuffle(shapePool).slice(0,r.type==='ABC'?3:r.type==='ABCD'?4:2);const p=r.type==='AB'?[0,1]:r.type==='ABC'?[0,1,2]:r.type==='AABB'?[0,0,1,1]:[0,1,2,3];const v=Array.from({length:9},(_,i)=>symbols[p[i%p.length]]);return {index:0,display:i=>v.slice(i,i+5).join('   '),answer:i=>v[i+5],options:i=>shuffle([v[i+5],...shuffle(shapePool.filter(x=>x!==v[i+5])).slice(0,3)])};}
+function makeMaths(r){const start=pick([2,3,4,5]);const v=Array.from({length:9},(_,i)=>(start+i)*r.multiplier);return {index:0,display:i=>v.slice(i,i+5).map((x,j)=>`${start+i+j} × ${r.multiplier} = ${x}`).join('   ·   '),answer:i=>v[i+5],options:i=>numericChoices(v[i+5],r.multiplier)};}
+const palette=[{name:'Red',hex:'#e34b4b'},{name:'Blue',hex:'#3478d4'},{name:'Green',hex:'#24a36a'},{name:'Yellow',hex:'#e0ad24'},{name:'Purple',hex:'#8c58c8'},{name:'Orange',hex:'#e77b28'}];
+function makeColours(r){const n=r.type==='ABC'?3:2,c=shuffle(palette).slice(0,n),p=r.type==='AB'?[0,1]:r.type==='ABC'?[0,1,2]:[0,0,1,1],v=Array.from({length:9},(_,i)=>c[p[i%p.length]]);const dots=a=>a.map(x=>`<span class="colour-dot" style="background:${x.hex}" title="${x.name}" aria-label="${x.name}"></span>`).join(' ');return {index:0,display:i=>dots(v.slice(i,i+5)),answer:i=>v[i+5].name,options:i=>shuffle([v[i+5].name,...shuffle(palette.filter(x=>x.name!==v[i+5].name)).slice(0,3).map(x=>x.name)])};}
+function makeConfusion(){return {special:true,display:()=>{const word=pick(palette),ink=pick(palette.filter(x=>x!==word));return `<span style="color:${ink.hex};font-size:clamp(30px,7vw,54px)">${word.name.toUpperCase()}</span>`;},answer:()=>currentWord,options:()=>shuffle([currentWord.toUpperCase(),...shuffle(palette.filter(x=>x.name.toUpperCase()!==currentWord.toUpperCase())).slice(0,3).map(x=>x.name.toUpperCase())])};}
+let currentWord='';
+function makeLogic(r){const start=Math.floor(Math.random()*(25-8*r.step+1));const v=Array.from({length:9},(_,i)=>String.fromCharCode(65+start+i*r.step));return {index:0,display:i=>v.slice(i,i+5).join('   ·   '),answer:i=>v[i+5],options:i=>shuffle([v[i+5],...shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(x=>x!==v[i+5])).slice(0,3)])};}
+const makers={numbers:makeNumbers,shapes:makeShapes,maths:makeMaths,colours:makeColours,confusion:makeConfusion,logic:makeLogic};
+function buildStreams(){const out={};activeKeys.forEach(k=>out[k]=makers[k](recipes[k]));return out;}
+function selectSet(){level=Number($('level-select').value);activeKeys=shuffle(allKeys).slice(0,levelInfo[level].count);recipes=chooseRecipes();updatePreview(false);}
+function updatePreview(randomise=true){level=Number($('level-select').value);if(randomise){activeKeys=shuffle(allKeys).slice(0,levelInfo[level].count);recipes=chooseRecipes();}const info=levelInfo[level];$('level-description').textContent=info.desc+' · A fresh random selection each game';$('activity-preview').innerHTML=activeKeys.map((k,i)=>`<div class="activity-card"><span>${String(i+1).padStart(2,'0')}</span><h3>${definitions[k].name}</h3><p>${definitions[k].desc}</p></div>`).join('');$('start').textContent=`Start Level ${level} · Switching round`;}
+function begin(r){round=r;task=0;correct=0;attempts=0;locked=false;if(r===0)selectSet();total=levelInfo[level].tasks;streams=buildStreams();order=r===0?Array.from({length:4},()=>activeKeys).flat():activeKeys.flatMap(k=>Array(4).fill(k));started=Date.now();clearInterval(timer);timer=setInterval(()=>$('clock').textContent=fmt(Math.floor((Date.now()-started)/1000)),250);['intro','round-result','final-result'].forEach(id=>$(id).classList.add('hidden'));$('game').classList.remove('hidden');$('counter').textContent=`Task 1 of ${total}`;$('clock').textContent='00:00';render();}
+function render(){if(task>=total){finish();return;}locked=false;const key=order[task],s=streams[key],i=s.index||0;$('counter').textContent=`Task ${task+1} of ${total}`;$('progress').style.width=(task/total*100)+'%';$('activity-label').textContent=definitions[key].name;$('round-label').textContent=`Round ${round+1} · ${round===0?'Switching':'Batching'}`;$('task-title').textContent=key==='confusion'?'Which colour is the word?':'Continue the pattern';$('task-instruction').textContent=key==='confusion'?'Ignore the ink colour. Choose the colour named by the word.':key==='maths'?'Study the five calculations, then choose the next answer.':key==='colours'?'Study the five colours, then choose the next colour.':key==='logic'?'Study the five letters, then choose the next letter.':'Study the five items, then choose what comes next.';if(key==='confusion'){const w=pick(palette),ink=pick(palette.filter(x=>x!==w));currentWord=w.name;$('pattern').innerHTML=`<span style="color:${ink.hex};font-size:clamp(30px,7vw,54px)">${w.name.toUpperCase()}</span>`;}else $('pattern').innerHTML=s.display(i);const m=document.querySelector('.missing');if(m)m.classList.toggle('hidden',key==='confusion');$('choices').innerHTML='';$('feedback').textContent='';$('feedback').className='game-feedback';s.options(key==='confusion'?undefined:i).forEach(v=>{const b=document.createElement('button');b.className='choice';b.type='button';b.textContent=v;b.addEventListener('click',()=>choose(String(v),b));$('choices').appendChild(b);});}
+function choose(value,button){if(locked)return;locked=true;attempts++;const key=order[task],s=streams[key],i=s.index||0,expected=String(key==='confusion'?currentWord.toUpperCase():s.answer(i));if(value===expected)correct++;[...$('choices').children].forEach(c=>{c.disabled=true;if(c.textContent===expected)c.classList.add('correct');});if(value!==expected)button.classList.add('wrong');$('feedback').textContent=value===expected?'Correct — nice work':`Not quite — the answer was ${expected}`;$('feedback').className='game-feedback '+(value===expected?'good':'bad');if(key!=='confusion')s.index++;setTimeout(()=>{task++;render();},650);}
+function finish(){clearInterval(timer);const seconds=Math.floor((Date.now()-started)/1000),accuracy=attempts?Math.round(correct/attempts*100):0;results[round]={seconds,correct,attempts,accuracy};$('game').classList.add('hidden');$('round-result').classList.remove('hidden');$('round-heading').textContent=(round===0?'Switching':'Batching')+' round complete';$('round-message').textContent='Take a moment to think about how that round felt, as well as your time and accuracy';$('round-time').textContent=fmt(seconds);$('round-accuracy').textContent=accuracy+'%';$('round-correct').textContent=`${correct} / ${total}`;$('round-tasks').textContent=`${total} / ${total}`;if(round===1){$('round-result').classList.add('hidden');showFinal();}}
+function showFinal(){$('final-result').classList.remove('hidden');$('switch-time').textContent=fmt(results[0].seconds);$('switch-accuracy').textContent=`${results[0].correct} / ${total} correct · ${results[0].accuracy}% accuracy`;$('batch-time').textContent=fmt(results[1].seconds);$('batch-accuracy').textContent=`${results[1].correct} / ${total} correct · ${results[1].accuracy}% accuracy`;}
+$('level-select').addEventListener('change',()=>updatePreview(true));$('start').addEventListener('click',()=>begin(0));$('next-round').addEventListener('click',()=>begin(1));$('play-again').addEventListener('click',()=>{results={};$('final-result').classList.add('hidden');$('intro').classList.remove('hidden');updatePreview(true);});
+updatePreview(true);
